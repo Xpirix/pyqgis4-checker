@@ -3,3 +3,8 @@
 *.log
 tmp/
 *copy*
+
+# Nix: the build result symlink and direnv's cache
+result
+result-*
+.direnv
