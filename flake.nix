@@ -37,6 +37,10 @@
             default = self'.packages.pyqgis4-checker;
           };
 
+          checks.dry-run = pkgs.callPackage ./nix/check.nix {
+            inherit (self'.packages) pyqgis4-checker;
+          };
+
           devShells.default = pkgs.mkShell {
             packages = [
               self'.packages.pyqgis4-checker
