@@ -11,6 +11,7 @@ To run the checker, choose the way that fits your setup:
 
 - [Docker Ubuntu](#docker---ubuntu): CI/CD, or no local QGIS install
 - [Docker Fedora](#docker---fedora-advanced): you need recent deps (Qt, GDAL) or specific build options (Oracle, SFCGAL...)
+- [Nix](#nix): NixOS, or any Linux with Nix, without Docker
 
 ## Docker - Ubuntu
 
@@ -240,6 +241,60 @@ docker buildx build --pull --rm \
   --tag pyqgis4-checker-fedora:local \
   .
 ```
+
+---
+
+## Nix
+
+The flake runs the checker without Docker. It takes QGIS 4 with its Qt6 Python bindings from nixpkgs, so Nix downloads it prebuilt and compiles nothing. It works on Linux only for now.
+
+### Requirements
+
+- Nix with flakes turned on
+- Available disk space: ~2 GB
+
+### Check a plugin
+
+Run the dry run from the folder that holds your plugin:
+
+```sh
+nix run github:qgis/pyqgis4-checker -- --dry_run --logfile pyqt6_checker.log .
+```
+
+Drop `--dry_run` to edit the files in place, as with the Docker images. Commit your work first, so you can revert the changes.
+
+To get `pyqt5_to_pyqt6.py` on your `PATH` for a while, open a shell with it:
+
+```sh
+nix shell github:qgis/pyqgis4-checker
+```
+
+### Use it from another flake
+
+Add the checker as an input and use its package:
+
+```nix
+{
+  inputs.pyqgis4-checker.url = "github:qgis/pyqgis4-checker";
+
+  outputs = { pyqgis4-checker, ... }: {
+    # pyqgis4-checker.packages.x86_64-linux.default provides bin/pyqt5_to_pyqt6.py
+  };
+}
+```
+
+### Versions
+
+| Part | Where it comes from |
+|---|---|
+| QGIS and PyQt6 | nixpkgs-unstable, pinned through [QGIS/qgis-nixpkgs-version](https://github.com/QGIS/qgis-nixpkgs-version) |
+| `pyqt5_to_pyqt6.py` | A fixed QGIS commit, set by `qgisRev` in `nix/package.nix` |
+
+The Docker images download the script from QGIS master on every build. The flake pins one commit, so two builds always give the same result. To move to a newer script, change `qgisRev` and update the hash with `nix store prefetch-file <url>`.
+
+### Test the flake
+
+`nix flake check` runs the checker on the plugin in `tests/fixtures/qt5_plugin`. It fails if the QGIS bindings did not load, because the script then only performs a partial check.
 
 ---
 
